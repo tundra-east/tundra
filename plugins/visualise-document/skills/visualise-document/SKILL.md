@@ -41,7 +41,7 @@ Every run reads the whole source and decides every figure and every section afre
 - **This run's language.** When the person named none and such pages exist, take it from them rather than from step 1: the one page's `<html lang>`, or, when there are pages in several languages, ask which to update.
 - **The earlier page** is the one among them in this run's language — compare the languages, not the codes, since `zh-TW` and `zh-Hant-TW` are one language. A page in another language is not an earlier page: reading it would carry its wording into this one. When only such pages exist, write this run's page beside them, with this page's language code, lower-cased, before `.html`: `plan.visual.zh-tw.html`. The existing pages keep their names.
 
-When there is an earlier page, update it where it is, under its own name, and keep its figure ids.
+When there is an earlier page, update it where it is, under its own name.
 
 ## 3. Read the whole source
 
@@ -70,7 +70,9 @@ Do not stop to confirm the topics and figures. The person usually has not read t
 
 Load `artifact-diagramming` and `dataviz` with the Skill tool and follow them for every figure. Neither is in every session — `artifact-diagramming` comes only with Artifacts, and either can be turned off — so when one cannot be loaded, draw without it rather than stop: the rules below and step 9's checks still hold. Name the missing one in the report. Without `dataviz` no palette can be validated, so use only the status colours (good `#0ca30c`, warning `#fab219`, critical `#d03b3b`), the first categorical slot (`#2a78d6`, `#3987e5` in dark), text in `#0b0b0b` and secondary text in `#52514e` (`#f0efec` and `#c3c2b7` in dark), and neutrals, and say in the report that the palette was not validated.
 
-Load both, and validate the palette, before anything below, because the topics are drawn and written in parallel by forks of this conversation, and a fork has only what this conversation already holds. You stay the one who sees the whole document: everything that crosses topics is yours, and each fork does only its own topic. When step 2 found an earlier page, skip the six steps below and do the drawing and writing yourself rather than in forks, updating that page in place with Edit by step 7: a shell written over it would replace the page step 7 compares with.
+Load both, and validate the palette, before anything below, because the topics are drawn and written in parallel by forks of this conversation, and a fork has only what this conversation already holds. You stay the one who sees the whole document: everything that crosses topics is yours, and each fork does only its own topic.
+
+When step 2 found an earlier page, skip the six steps below and do the drawing and writing yourself rather than in forks, by step 7, which compares against the earlier page as it stood. Where most of it still holds, update it in place with Edit. Where most of it no longer holds, decide by step 7 what still does before writing anything, keep a copy of the earlier page in a scratch folder away from the page, and write the page out whole, copying what still holds from that copy by script rather than writing it again.
 
 1. **Write the outline as text in this conversation**, not only in your thinking, since a fork may not see your thinking. For each topic: its heading exactly as the page will show it, the passages it draws on, and its figures — each figure's id, short title and the question it answers, every figure in exactly one topic. Then which passages are past (step 4) and the one line each gets beside the current passage that needs it; every contradiction from step 3 as `contra-1`, `contra-2`, …, with where each side is written and which topic shows each side; the colours and their meanings; the CSS class names a topic uses; and that every id inside an SVG, such as a marker, starts with its figure's id.
 2. **Write the page shell to disk** as step 6 describes it — the whole `<head>` with all its CSS, the header, the gaps section, the navigation panel and its script, one empty slot per topic marked `<!-- topic:N -->`, the contradictions table, the closing line and the embedded facts — so every topic fits one page.
@@ -107,7 +109,7 @@ For every figure:
 - A table only for a pure comparison across attributes. When its cells would describe what happens — a field reset, rows that stop lining up, where a charge ends up — the claim is a mechanism: draw it.
 - Mark each contradiction where the page shows either of its claims — beside the figure, or at the point of text — with a short note giving both sides and where each is written, neither shown as the answer, and a link to its row in the closing table (step 6). A contradiction whose claims the page shows nowhere appears in the table alone.
 - Every figure must say its claim with JavaScript turned off. Script may add to it — highlighting what connects to a hovered node, toggling between before and after, stepping through a sequence — but only where you can name what it lets the reader understand that the static figure does not. Load a library from a CDN at an exact version.
-- Give each figure a stable id (`fig-1`, `fig-2`, …), and keep source identifiers such as ruling numbers untranslated, so a reader can find the passage in the source.
+- Give each figure an id in reading order (`fig-1`, `fig-2`, …) on its `<figure>` element, and keep source identifiers such as ruling numbers untranslated, so a reader can find the passage in the source.
 - Open each figure, above the drawing, with a small label showing its id as written, untranslated in any page language, and a short title of a few words in the page's language naming what it shows, so the text can refer to it and a reader knows what it is about before reading it. The caption below still states its claim.
 
 Then the text, under each topic:
@@ -145,14 +147,22 @@ Beside them, a navigation panel to the left of the column, so a reader handed th
 For each figure and each section of text on the earlier page, decide whether it still says what the source now says — compare the meaning, not the wording.
 
 - What still holds stays exactly as it was, so a reader who knows the page sees only what moved.
-- A figure that no longer holds is redrawn under the same id; text that no longer holds is rewritten.
-- A figure the source no longer supports is removed, and a claim that now needs one gets a new id. Both go into the report, along with whatever the person asked to add or remove after the last run.
+- A figure that no longer holds is redrawn in its place; text that no longer holds is rewritten.
+- A figure the source no longer supports is removed, and a claim that now needs one gets a new figure where its topic needs it. Both go into the report, along with whatever the person asked to add or remove after the last run.
+
+Then number the figures again in reading order, so a reader never meets `fig-16` between `fig-2` and `fig-3`:
+
+```
+python "${CLAUDE_SKILL_DIR}/scripts/renumber_figures.py" <page>
+```
+
+It changes every reference to a figure along with its id, and prints each figure that moved, old id and new, for the report. When it says it cannot renumber the page, such as for a reference that names no figure, fix what it names and run it again.
 
 Then update the header.
 
 ## 8. Check it against the sources
 
-The page is checked by someone who did not write it. Start a fresh subagent — not a fork, which would carry this conversation's reading of the sources — and give it only the page's path, the sources as the person named them, and these instructions: read both in full; do not edit anything; report every element of the page that no passage supports, and every reason or condition a passage carries that the page drops or turns around. Every box, arrow, ✓ or ✗, ordering, heading and sentence is a claim — a figure's layout can assert an order or a cause the text never states. A worked example is checked against the figures it must reproduce: report any value that contradicts a figure in the sources, and any assumption the values need that the sources do not make and the page does not state. Also report any person, customer or account named rather than given a role, and any term explained that the sources leave unexplained. Each finding names the page element, the passage it was checked against, and what is wrong.
+The page is checked by someone who did not write it. Start a fresh subagent — not a fork, which would carry this conversation's reading of the sources — and give it only the page's path, the sources as the person named them, and these instructions: read both in full; do not edit anything; report every element of the page that no passage supports, and every reason or condition a passage carries that the page drops or turns around. Every box, arrow, ✓ or ✗, ordering, heading and sentence is a claim — a figure's layout can assert an order or a cause the text never states. A worked example is checked against the figures it must reproduce: report any value that contradicts a figure in the sources, and any assumption the values need that the sources do not make and the page does not state. Also report any person, customer or account named rather than given a role, and any term explained that the sources leave unexplained. The header, which names the sources and when each was read, and the closing line about the plugin that generated the page are not drawn from the sources: leave both out. Each finding names the page element, the passage it was checked against, and what is wrong.
 
 Do not hand it a list of claims to check: the writer choosing what gets checked defeats the check.
 
