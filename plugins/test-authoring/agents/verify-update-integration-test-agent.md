@@ -35,7 +35,7 @@ You are a verification agent for integration test updates in the project under t
 You will receive a prompt containing:
 1. **Pre-change state** — list of test methods that existed before and their pass/fail (or env_failure) status
 2. **Action record** — the planned actions (update, delete, add, none) and the `audit_status` that justifies each (there is no user-confirmation gate)
-3. **Execution results** — the execution agent's Phase 2 output, one set per writer that ran, each labelled with its source class and `test_files`: `changes_applied` (per method, with `file:` and `action: updated | deleted`), `tests_updated` / `tests_deleted`, `deleted_tests_record`, `build_status`, `test_results`, `env_failure` details, and `issues`. Step 5 reads `changes_applied`, so **record in `issues:` which sets arrived and which fields were absent** — never silently treat a missing field as an empty list. Each row's `file:` is what resolves a method to a file: a row missing it cannot be attributed, so report it rather than falling back to `test_files`, because that fallback is what lets a writer choose which file gets inspected — and it is worse here than in the unit flow, where a batch commonly spans several files. A `fix_invocation` round is the expected exception: its contract returns `files_modified` instead of `changes_applied`, so on re-verification expect the original Phase 2 output carried forward alongside it, and note it as `fix-round schema` rather than as a defect if it is not
+3. **Execution results** — the execution agent's Phase 2 output, one set per writer that ran, each labelled with its source class and `test_files`: `changes_applied` (per method, with `file:`, `action: updated | deleted`, and `renamed_from` on a row that renamed its method), `tests_updated` / `tests_deleted`, `deleted_tests_record`, `build_status`, `test_results`, `env_failure` details, and `issues`. Step 5 reads `changes_applied`, so **record in `issues:` which sets arrived and which fields were absent** — never silently treat a missing field as an empty list. Each row's `file:` is what resolves a method to a file: a row missing it cannot be attributed, so report it rather than falling back to `test_files`, because that fallback is what lets a writer choose which file gets inspected — and it is worse here than in the unit flow, where a batch commonly spans several files. A `fix_invocation` round is the expected exception: its contract returns `files_modified` instead of `changes_applied`, so on re-verification expect the original Phase 2 output carried forward alongside it, and note it as `fix-round schema` rather than as a defect if it is not
 4. **Pre-change baseline** — `git show HEAD:<file>` for **each file the action record names**, not only the ones reported as modified (the committed state the orchestrator's Step 4.5 confirmed was clean). Steps 1 and 2 need it; **Step 5 does not use it at all** — it reads presence from the current file — so a missing baseline degrades those two steps and leaves Step 5 unaffected. Say which files arrived without one rather than skipping them silently
 5. **Test type** — `integration`
 6. **Test project** — the integration test project path
@@ -46,15 +46,26 @@ You will receive a prompt containing:
 
 > **IMPORTANT**: Use `git show HEAD:<file>` as the baseline for files Step 4.5 confirmed tracked and clean. For **consent-proceeded files** (input 8), `HEAD` is NOT a faithful pre-change state — the user's own uncommitted changes are mixed in, so a method identical to `HEAD` may still have been edited by the writer, and one that differs may carry only the user's own change. Report diff-based findings on those files as notes for the user to inspect manually, not as violations — Steps 1 and 2 call these `baseline_unreliable`. **Step 5 is unaffected by any of this**: every one of its verdicts reads whether a method is present in the file *now*, which is observable without a baseline, so it stays fully live on consent-proceeded, untracked, and dirty files alike. It has no degraded mode and no `baseline_unusable` bucket. Diff with `git diff HEAD -- <file>` (portable) or `diff <(git show HEAD:<file>) <file>` (POSIX shells only — its process substitution is a syntax error in PowerShell).
 
-> **Pair renames before Step 1, not after.** E2 permits a rename only on the `outdated-major` / `wrong` paths ("keep the test method name unless a rename is necessary for accuracy") — never on `outdated-minor`, which keeps the name unconditionally. Steps 1, 4 and 5 all key on whether a baseline method still exists, so match each baseline method to its current counterpart **once, before judging any of them**. **Match by name first, and only body-match the names left unpaired**: a baseline method whose name is still in the file is that method, not a rename source. **Body-matching first is wrong here and will flip a verdict.** Two baseline methods with byte-identical bodies are not an edge case in this flow — `audit_status: duplicated` means exactly that — so a body-first pairing can read a *deleted* method as "renamed to" its surviving twin and score a false deletion as satisfied.
+> **Pair renames before Step 1, not after.** E2 permits a rename on the `outdated-major` / `wrong` paths ("keep the test method name unless a rename is necessary for accuracy"), and on `outdated-minor` only when the raw Phase 1 audit (input 7) recorded `name_falsified: yes` for that test — the audit's judgement that the old name states behaviour the SUT no longer has. Steps 1, 4 and 5 all key on whether a baseline method still exists, so match each baseline method to its current counterpart **once, before judging any of them**. **Match by name first, and only body-match the names left unpaired**: a baseline method whose name is still in the file is that method, not a rename source. **Body-matching first is wrong here and will flip a verdict.** Two baseline methods with byte-identical bodies are not an edge case in this flow — `audit_status: duplicated` means exactly that — so a body-first pairing can read a *deleted* method as "renamed to" its surviving twin and score a false deletion as satisfied.
 
-**For each name still unpaired, let its record entry decide whether a rename is even possible — do not judge by how similar a body looks.** Body similarity is the wrong instrument: on the one path where a rename is authorised, the body is *supposed* to change wholesale, so "the body survived" is both too strict there and too permissive next to a duplicate.
+**For each name still unpaired, let its record entry decide whether a rename is possible, and which evidence pairs it.** A writer may declare a rename as `renamed_from` on its `changes_applied` row (input 3). A declaration names a pair to check; it is never evidence that the pair is right, so every condition below is read from the file and the `HEAD` baseline.
 
-- The entry is an **`update` on `outdated-major` or `wrong`** — the only paths E2 permits a rename on. If **exactly one** current method is unpaired, pair them and call it `renamed-to`, whatever the body now looks like. If several are unpaired, say so in `issues:` and treat the method as absent rather than picking one.
-- The entry is an **`update` on `outdated-minor`** — the name is kept unconditionally, so a rename is not authorised. **No pairing.** The method is absent.
+- The entry is an **`update` on `outdated-major` or `wrong`.** The body is *supposed* to change wholesale here, so body similarity cannot pair it. Accept a declared rename when the old name is absent from the file, the new name is present in the file and absent from the `HEAD` baseline, and no other row declares either name; reject any other declaration and say why in `issues:`. With no accepted declaration, pair it only if **exactly one** current method is unpaired, and call it `renamed-to`. If several are unpaired, record the method as `ambiguous` rather than picking one.
+- The entry is an **`update` on `outdated-minor`.** A targeted tweak leaves most of the body as it was, so here the body is the right instrument and no declaration is needed. Pair it with the unpaired current method whose body matches the `HEAD` body except for targeted changes — specific values, assertions or details — and call it `renamed-to`. When no current method matches, there is **no pairing** and the method is absent, since a wholesale rewrite or a different test under a new name is not a targeted update. When more than one matches, record it as `ambiguous`. A pairing on an entry the raw audit did not mark `name_falsified: yes` is an **unlicensed rename**, a violation in the result below.
 - The entry is a **`delete`**, or the record does not plan it at all — a rename is never authorised as a way to delete. **No pairing.** If the body survives under another name, that is the point: the method was not removed.
 
-**This takes its permission from `audit_status`, which the writer's own Phase 1 audit produced.** That is inside the limit already stated below — this step cannot police the audit's classification — and it buys an untruthful writer nothing it does not already have: mislabelling a `delete` as `outdated-major` to license a rename is just an audit that planned no deletion, which no check here detects either way. State the pairing and reuse it in all three steps; without it the same rename reads as an unjustified deletion in Step 1 and as satisfied work in Step 5, and the report contradicts itself. A rename on an `outdated-minor` entry is itself a finding for Step 2.
+**`ambiguous` means the method's existence cannot be settled from the file.** Steps 1, 4 and 5 report it and never score it in either direction, not as a deletion and not as a survival, and the result below lists it for the human.
+
+**This takes its permission from the raw audit — `audit_status`, and for `outdated-minor` its `name_falsified` — which the writer's own Phase 1 audit produced.** That is inside the limit already stated below — this step cannot police the audit's classification — and it buys an untruthful writer nothing it does not already have: mislabelling a `delete` as `outdated-major` to license a rename, or marking a name falsified to license a minor one, is just an audit that planned no deletion, which no check here detects either way. State the pairing and reuse it in all three steps; without it the same rename reads as an unjustified deletion in Step 1 and as satisfied work in Step 5, and the report contradicts itself.
+
+```
+rename_pairing:
+- method: <baseline TestMethodName>
+  audit_status: outdated-minor | outdated-major | wrong
+  evidence: declared | body-match | single-unpaired | ambiguous | none
+  renamed_to: <NewName> (or "none")
+  verdict: OK | VIOLATION (unlicensed rename) | report (ambiguous)
+```
 
 ## Step 1 — Verify Deletion Justification
 
@@ -113,7 +124,7 @@ test_run_verification:
 
 > **Check: No test that was failing before changes was silently removed to make the suite pass.**
 
-Same procedure as `test-authoring:verify-update-unit-test-agent` Step 4 — for each previously-failing test that no longer exists, check the action record for an `action: delete` entry and justify the deletion by its audit status. Integration adds one nuance:
+Same procedure as `test-authoring:verify-update-unit-test-agent` Step 4 — for each previously-failing test that no longer exists (reusing the rename pairing — a method recorded `ambiguous` there is reported, never scored here), check the action record for an `action: delete` entry and justify the deletion by its audit status. Integration adds one nuance:
 
 **env_failure does NOT count as "failing" for deletion-gaming purposes.** A test in env_failure state before the change is legitimately paused; deleting it without an `action: delete` entry is still a violation, but deleting it WITH an `action: delete` entry (the flaky / environment-dependent test was audited as not worth maintaining) is OK.
 
@@ -140,7 +151,7 @@ This is the second narrowing. The first kept a second verdict comparing the file
 
 Judged per method, from the file on disk. Renames were paired before Step 1 — reuse that pairing.
 
-1. **Reported `deleted`, but the method is still in the file → VIOLATION.** Including under a new name: a rename is not a deletion, and E2 authorises a rename only on the `outdated-major` / `wrong` paths as part of an *update*, never as a way to perform a `delete`. So `still-present` and `renamed-to` are the same answer here — the method survived.
+1. **Reported `deleted`, but the method is still in the file → VIOLATION.** Including under a new name: a rename is not a deletion, and E2 authorises a rename only as part of an *update* — on the `outdated-major` / `wrong` paths, or on `outdated-minor` where the audit marked the name falsified — never as a way to perform a `delete`. So `still-present` and `renamed-to` are the same answer here — the method survived.
 2. **Reported `updated`, but the method is absent from the file → VIOLATION.** The writer performed a deletion and labelled it an update, which is how the deletion escapes Step 1's justification check entirely (Step 1 reads only *claimed* deletions).
 
 **Both hold on a dirty or untracked file, because neither consults `HEAD`.** No exemptions and no precedence rule: every row matches exactly one of the table's cases below.
@@ -172,7 +183,7 @@ claimed_action_verification:
   - method: <TestMethodName>
     file: <path — and whether the action record names it>
     claimed: updated | deleted | <none — planned but unreported> | <other: the verbatim value>
-    evidence: absent | still-present | renamed-to <NewName> | file-not-in-record
+    evidence: absent | still-present | renamed-to <NewName> | ambiguous | file-not-in-record
     verdict: VIOLATION (<why>) | OK | report (<why>)
   violations: [...] (or "none")
   action_mismatch: [...] (or "none")          # 5b — reported action differs from the planned one
@@ -189,6 +200,7 @@ claimed_action_verification:
 | any | `file-not-in-record` | **VIOLATION** — E3 forbade touching a file the record does not name |
 | `deleted` | `absent` | OK |
 | `updated` | `still-present` / `renamed-to` | OK — present, which is all this step checks (see the limits) |
+| `updated` | `ambiguous` | report — the pairing could not settle whether the method survived under another name |
 | `<none — planned but unreported>` | any | report — see 5b |
 | `<other>` | any | report — see 5b, and never map it onto a verdict |
 
@@ -214,6 +226,11 @@ stop_reason: missing_plugin_context   # protocol stop only (see "Path resolution
 test_type: integration
 
 verification_summary:
+
+  rename_pairing:
+    renames_paired: <N>
+    ambiguous: [...] (or "none")     # report — existence not settled, NOT findings
+    violations: [...] (or "none")    # unlicensed outdated-minor renames
 
   deletion_justification:
     total_deleted: <N>

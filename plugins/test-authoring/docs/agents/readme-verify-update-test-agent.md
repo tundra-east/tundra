@@ -49,13 +49,17 @@ The verifier is a **single-pass** agent. It runs six checks in sequence, collect
 
 ### Output structure
 
-The verifier returns a `verification_summary` with six sections (one per check), each containing a verdict and any violations, plus an overall verdict. PASS requires all six checks to pass with zero violations. Any single violation flips the overall verdict to FAIL.
+The verifier returns a `verification_summary` with seven sections (the rename pairing and one per check), each containing a verdict and any violations, plus an overall verdict. PASS requires every section to have zero violations. Any single violation flips the overall verdict to FAIL.
 
 ---
 
 ## Verification Checks
 
 All six checks always run -- the verifier does **not** short-circuit on the first violation, so the orchestrator receives a complete picture.
+
+### Before Step 1 -- Rename Pairing
+
+Steps 1, 4 and 5 all ask whether a baseline method still exists, so each renamed method is matched to its current name once, before any of them runs. Names are matched first, and only the methods left unpaired are paired by their record entry. An `outdated-minor` test may be renamed only when its audit marked the name falsified (`name_falsified: yes`), and it is paired by its body, which a targeted tweak leaves mostly as it was; a minor rename the audit did not license is a violation, and a body rewritten wholesale under a new name pairs with nothing, so the update reads as a deletion. An `outdated-major` or `wrong` test is rewritten, so its body cannot pair it: the writer's declared `renamed_from` is accepted when the file and `HEAD` bear it out, and without one the method pairs only when exactly one current method is unpaired. When that cannot be settled -- several renames and new tests in one file with no declaration -- the method is `ambiguous`, which is reported to the human and never scored as a deletion or a survival. A declaration only names the pair to check, so a false one fails the checks rather than licensing anything.
 
 ### Step 1 -- Audit-Justified Deletions
 

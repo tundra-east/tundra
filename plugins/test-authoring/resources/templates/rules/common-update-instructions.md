@@ -103,6 +103,8 @@ Compare each test against the current SUT and classify using the icons defined i
 
 For each non-valid classification, describe **what specifically** is wrong / outdated / duplicated. For duplicated, reference **which other test** it overlaps with.
 
+For each `outdated-minor` test, also record `name_falsified`: whether the test's name states behaviour the SUT no longer has, so that the targeted tweak would leave the name describing something the test no longer checks. Only `yes` licenses renaming an `outdated-minor` test in Step E2, and a name that is merely imprecise is `no`.
+
 #### Confidence (for non-valid classifications)
 
 - **high** — clear structural evidence (signature change, dependency removed, identical code)
@@ -150,6 +152,7 @@ test_audit:
   status: valid | outdated-minor | outdated-major | wrong | duplicated
   confidence: high | medium | low (omit for valid)
   reason: <detailed explanation>
+  name_falsified: yes | no (outdated-minor only — see Step A3)
   overlaps_with: <other test name> (duplicated only)
 
 missing_coverage:
@@ -191,7 +194,7 @@ git diff -- <test_file_path>
 1. Locate the test method (already read in Phase 1).
 2. Make **targeted changes only** — specific assertions, values, details.
 3. Do NOT rewrite the entire method. Preserve existing structure.
-4. Keep the test method name.
+4. Keep the test method name, unless the audit recorded `name_falsified: yes` for this test. Then rename it so the name states what the test now checks, record the old name as `renamed_from`, and change nothing else beyond the targeted tweak — the verifier pairs this rename by comparing the body with `HEAD`.
 
 #### Update — outdated-major or wrong
 
@@ -199,7 +202,7 @@ git diff -- <test_file_path>
 2. Understand the original intent.
 3. Rewrite to correctly reflect current SUT logic while preserving **intent**.
 4. Follow sibling conventions exactly.
-5. Keep the test method name unless a rename is necessary for accuracy.
+5. Keep the test method name unless a rename is necessary for accuracy. Record every rename as `renamed_from` — the body changes wholesale on this path, so the verifier cannot pair a rename by its body, and without the declaration several renames in one file cannot be told apart.
 
 #### Delete (duplicated tests)
 
@@ -230,7 +233,8 @@ source_file: <path>
 test_file: <path>
 
 changes_applied:
-- method: <TestMethodName>
+- method: <TestMethodName — its name in the file now>
+  renamed_from: <its name at HEAD> (only when this update renamed it — see Step E2)
   file: <path — the test file this method lives in, and it MUST be one the action record names>
   action: updated | deleted
   result: passed | failed (<reason>) | env_failure (<reason>)

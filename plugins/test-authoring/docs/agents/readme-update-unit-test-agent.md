@@ -70,6 +70,7 @@ test_audit:
     status: valid | outdated-minor | outdated-major | wrong | duplicated
     confidence: high | medium | low        # omitted for valid
     reason: <detailed explanation>
+    name_falsified: yes | no               # outdated-minor only
     overlaps_with: <other test>            # duplicated only
 
 missing_coverage:
@@ -118,6 +119,7 @@ test_file: <path>
 
 changes_applied:
   - method: <TestMethodName>
+    renamed_from: <name at HEAD>           # only when the update renamed it
     file: <path — must be one the action record names>
     action: updated | deleted
     result: passed | failed (<reason>)
@@ -180,7 +182,7 @@ Phase 2 is a **fresh-spawn** `Agent` invocation: the orchestrator spawns a new i
 | Step | Action | Details |
 |------|--------|---------|
 | E1 | **Verify test file unchanged** | Run `git diff -- <test_file>`. If the file was modified externally since Phase 1, stop and report the drift to the orchestrator. |
-| E2 | **Apply planned changes** | Process each action-record item in order. For `outdated-minor`: targeted tweak only, preserve structure and method name. For `outdated-major` or `wrong`: rewrite preserving intent and following sibling conventions. For `duplicated` with `action: delete`: remove the method and any orphaned helpers. |
+| E2 | **Apply planned changes** | Process each action-record item in order. For `outdated-minor`: targeted tweak only, preserve structure, and keep the method name unless the audit marked it falsified (`name_falsified: yes`), recording any rename as `renamed_from`. For `outdated-major` or `wrong`: rewrite preserving intent, recording any rename as `renamed_from` and following sibling conventions. For `duplicated` with `action: delete`: remove the method and any orphaned helpers. |
 | E3 | **Enforce CRITICAL constraints** | Only process items in the action record. Never touch tests not in the action record. Never touch valid tests. Never process `action: add` items (those go to `test-authoring:add-unit-test-agent`). |
 | E4 | **Build and verify** | Run build and tests per [test-rules.md](../../resources/templates/rules/test-rules.md). Iterate up to 2 fix rounds on failures. After 2 failed attempts, report as `failed` -- do not weaken or skip. |
 
