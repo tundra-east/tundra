@@ -10,7 +10,7 @@ description: Shared reference for per-type orchestrator skills (add-*-test, upda
 
 ## Role boundary (CRITICAL)
 
-The orchestrator delegates ALL file edits to writer agents — for first-pass writes, fix invocations (deterministic findings or user-approved quality flags), and update-flow Phase 2 execute. The orchestrator MUST NOT invoke `Write`, `Edit`, or `MultiEdit` on test files under any circumstances, including:
+The orchestrator delegates ALL file edits to writer agents — for first-pass writes, fix invocations (deterministic findings, including quality flags disposed as `fix`, and approved `ask` flags), and update-flow Phase 2 execute. The orchestrator MUST NOT invoke `Write`, `Edit`, or `MultiEdit` on test files under any circumstances, including:
 
 - when a fix looks "small" or "obvious"
 - when the user has already approved the change
@@ -143,7 +143,9 @@ Pass all writer outputs to the verifier in a single prompt, **plus the original 
 
 Follow the **Verifier Fix Protocol** in `fix-protocol.md`:
 
-- **Deterministic** findings → fresh-spawn the writer with a `fix_invocation` block, with circuit breaker (limits per `fix-protocol.md` — the single source of truth for the counters; on circuit break report as 🟥 unresolved).
+- **Deterministic** findings, including quality flags the verifier disposed as `fix` → fresh-spawn the writer with a `fix_invocation` block, with circuit breaker (limits per `fix-protocol.md` — the single source of truth for the counters; on circuit break report as 🟥 unresolved).
+- **Quality flags disposed as `report`** → summary only, neither asked nor fixed.
+- **Quality flags disposed as `ask`**, or carrying no disposition → first answered from an approved record the caller supplied, where one states the fact, per `fix-protocol.md` → "Quality flags". Only those no record answers reach the user.
 - **Non-deterministic** findings → present to the user. If the user approves a quality-flag fix or anti-gaming remediation, route the approved instruction via the same fresh-spawn `fix_invocation` block with the `user_approved_actions` field populated. The orchestrator never applies the change itself — see "Role boundary" above.
 
   **`spec_vs_impl_divergence` findings** (writer or verifier reported the SUT contradicts the task spec — see `common-verifier-checks.md` → "U2b") are non-deterministic: present each to the user verbatim and ask whether the SUT is buggy (the user fixes source, then re-run the relevant flow) or the spec is stale (accept the test against observed behaviour). Never auto-fix a divergence and never silently drop it from the summary — surfacing it is the whole point.
@@ -162,7 +164,7 @@ Collect results from writers and verifiers and present a brief summary:
 - How many test methods were added / updated / deleted
 - Convention violations found and fixes applied by the writer (if any)
 - Anti-gaming violations found (if any) — present to user
-- 🟪 Quality flags raised by the verifier (if any) — present these for the user to judge
+- 🟪 Quality flags raised by the verifier (if any), each with its disposition: `fix` (sent to the writer), `report` (listed only, with its reason), `ask` answered from a record (with the record cited), or `ask` put to the user
 - Any areas that could not be covered and why
 
 ### Status per file

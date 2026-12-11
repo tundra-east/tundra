@@ -44,7 +44,7 @@ Run the five universal checks from `<plugin_resources_path>/rules/common-verifie
 
 In addition to the universal compliance items:
 
-- **Mocked dependencies**: the test has mocked dependencies; verify it checks interactions using the verification idiom observed in siblings, for behaviour that relies on calling a dependency a specific way. Missing interaction verification for behaviour-driving code is a **quality flag** (non-deterministic), not a deterministic violation.
+- **Mocked dependencies**: the test has mocked dependencies; verify it checks interactions using the verification idiom observed in siblings, for behaviour that relies on calling a dependency a specific way. Missing interaction verification for behaviour-driving code is a **quality flag**, disposed like any other, not a convention violation.
 - **Assertion library** matches the sibling. Switching libraries mid-file is a deterministic violation — judge it against the sibling you read for U1, never against a convention file, because none is generated and a violation you cannot source is one you must not raise.
 - **SUT construction** matches the sibling — direct `new`, builder, fixture. Switching construction style is a convention violation.
 - **Test isolation** — the test class inherits from the expected base / uses the expected fixture observed in siblings. Missing base class is a convention violation.
@@ -53,14 +53,14 @@ In addition to the universal compliance items:
 
 The universal anti-gaming checks (skip attributes, commented-out tests, test count mismatch, SUT modifications, tautological golden values) apply as-is. The **tautological golden value** check (`common-verifier-checks.md` U3, item 5) is especially pertinent to unit tests: deterministic transforms — hashing, canonical serialization, encoding, formatting — are prime unit targets, and their opaque expected values are exactly where a golden pasted back from the SUT hides a vacuous, never-red test, so confirm such goldens carry independent provenance. Add project-specific additions beyond the universal set only if the target repo has a known gaming pattern (e.g., changing a domain invariant for test convenience).
 
-## Assertion quality review (non-deterministic, report only)
+## Assertion quality review (judgement, report only)
 
 Raise a quality flag for:
 
 - **Missing dependency interaction verification** — the test has mocked dependencies but never verifies they were called correctly. Flag as a quality concern.
 - **Over-mocked test** — every collaborator is mocked including value objects and simple data carriers. Flag as over-isolation — the test may no longer exercise real logic.
 
-For each flagged test, record method name, concern, and suggested improvement.
+For each flagged test, record method name, concern, suggested improvement, and a disposition (`fix`, `ask` or `report`) with a one-line reason, per `common-verifier-checks.md` → "Disposing of a quality flag".
 
 ## Output
 

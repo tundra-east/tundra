@@ -105,6 +105,12 @@ After a verifier agent reports findings, the orchestrator classifies each issue 
 flowchart LR
     R[Verifier findings] --> CL{Classify}
     CL -- Deterministic --> W[Fresh-spawn writer with fix_invocation block]
+    CL -- Quality flag --> D{Verifier's disposition}
+    D -- fix --> W
+    D -- report --> S[Summary only]
+    D -- ask --> A{Approved record states the fact?}
+    A -- yes --> W
+    A -- no --> U
     CL -- Non-deterministic --> U[Present to user]
     U -- User approves --> W
     W --> V[Re-verify via new verifier]
@@ -134,8 +140,10 @@ Agent(subagent_type="<add-or-update>-<type>-test-agent"):
     - <test name>: <error message>
     test_failures:
     - <test name>: <reason>
-    user_approved_actions: []   # populated when this round is triggered by a user-approved
-                                # quality-flag / anti-gaming fix
+    quality_flag_fixes:         # quality flags the verifier disposed as `fix`
+    - <TestName>: <concern> — suggested: <improvement>
+    user_approved_actions: []   # populated when this round is triggered by an approved
+                                # quality-flag `ask` or an anti-gaming fix
 
   instructions: |
     Read previously_produced files, apply targeted fixes per findings_to_fix,
@@ -150,7 +158,7 @@ Additionally, the writer-level fix rules in [`test-rules.md`](../../resources/te
 
 ### Non-deterministic Issues
 
-These require human judgement and are presented directly to the user without automated fix attempts.
+Anti-gaming violations require human judgement and are presented directly to the user without automated fix attempts. Quality flags are routed by the verifier's disposition, as the table below shows.
 
 **Anti-gaming violations:**
 
@@ -164,9 +172,17 @@ These require human judgement and are presented directly to the user without aut
 
 **Quality flags (subjective):**
 
-Quality flags are observations, not errors. Each flag includes the test method name, the concern, and a suggested improvement. The user decides whether to act on them.
+Quality flags are observations, not errors. Each flag includes the test method name, the concern, a suggested improvement, and the verifier's disposition with a one-line reason:
 
-**Routing user-approved fixes:** if the user approves a fix for an anti-gaming or quality-flag finding, the orchestrator routes the approved instruction via the same fresh-spawn `fix_invocation` block (with `findings_to_fix.user_approved_actions` populated). The orchestrator NEVER applies the change itself — even if it looks small or the user is in a hurry — because doing so violates the orchestrator's role boundary and breaks the verifier's independence guarantee on the resulting changes.
+| Disposition | When | What happens |
+|---|---|---|
+| `fix` | The test does not do what its name, comment or task says, and the improvement follows from the task. Necessity comes first: a comment claim the test does not need is removed, not corrected | Joins the deterministic fix round, under the same circuit breaker |
+| `report` | Wording, redundancy, a gap outside the task's scope, or a flag whose suggestion is to accept the test; also the choice when `fix` versus `report` is unclear | Listed in the summary only |
+| `ask` | Acting turns on a fact only the caller holds | Answered from a record a person approved (task text, a named plan, a resolved decision) where one states the fact, with the record cited; otherwise put to the user |
+
+Only `ask` flags that no approved record answers reach the user. `spec_vs_impl_divergence` is never answered from a record.
+
+**Routing user-approved fixes:** if the user approves a fix for an anti-gaming or quality-flag finding, or an approved record answers an `ask` flag, the orchestrator routes the approved instruction via the same fresh-spawn `fix_invocation` block (with `findings_to_fix.user_approved_actions` populated). The orchestrator NEVER applies the change itself — even if it looks small or the user is in a hurry — because doing so violates the orchestrator's role boundary and breaks the verifier's independence guarantee on the resulting changes.
 
 > Authoritative specification: [`fix-protocol.md`](../../resources/templates/rules/fix-protocol.md)
 

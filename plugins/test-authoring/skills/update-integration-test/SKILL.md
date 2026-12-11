@@ -273,7 +273,7 @@ If Step 5b produced new tests, spawn **one** `test-authoring:verify-add-integrat
 
 ### Step 6c — Handle Add-Verifier Findings
 
-If `test-authoring:verify-add-integration-test-agent` reports deterministic issues → fresh-spawn `test-authoring:add-integration-test-agent` with a `fix_invocation` block (re-using the prior Step 5b writer's structured output). Non-deterministic (including `env_failure`) → present to user; route any user-approved fix via the same `fix_invocation` block with `findings_to_fix.user_approved_actions`. The orchestrator never edits files directly.
+If `test-authoring:verify-add-integration-test-agent` reports deterministic issues → fresh-spawn `test-authoring:add-integration-test-agent` with a `fix_invocation` block (re-using the prior Step 5b writer's structured output). Quality flags → route by the verifier's disposition per `fix-protocol.md` → "Quality flags" (`fix` joins the deterministic round, `report` is summary only, `ask`, or a flag with no disposition, is answered from an approved record where one states the fact). Other non-deterministic findings (including `env_failure`), and `ask` flags no record answers → present to user; route any user-approved fix via the same `fix_invocation` block with `findings_to_fix.user_approved_actions`. The orchestrator never edits files directly.
 
 ## Step 7 — Summary
 
@@ -320,7 +320,7 @@ Two 🟨 rows, because Step 5 demotes both of these to observations and a green 
 | Convention compliance | 🟩 | 0 | All new tests follow conventions |
 | Anti-gaming | 🟩 | 0 | No trivial assertions |
 | env_failures | 🟨 | <count> | <list of tests that hit env failures, if any> |
-| Quality flags | 🟪 | <count> | <list of subjective improvement opportunities, if any> |
+| Quality flags | 🟪 | <count> | <each flag with its disposition: fix (sent to the writer), report (with its reason), or ask (record cited, or put to the user)> |
 | **Overall verdict** | **🟩** | **0** | — |
 
 ### Rollback on Failure

@@ -98,7 +98,7 @@ Full specification: [readme-shared-orchestration.md#circuit-breaker](../shared/r
 
 ### Fix Protocol
 
-Verifier findings are classified as deterministic or non-deterministic. Deterministic issues (convention violations, build failures) trigger a **fresh-spawn** of the writer agent with a `fix_invocation` block — every fix round is a new `Agent` invocation, not a continuation. Non-deterministic issues (anti-gaming violations, quality flags) are surfaced directly to the user; if the user approves a fix, it is routed via the same fresh-spawn `fix_invocation` block. The orchestrator never edits files itself.
+Verifier findings are classified as deterministic or non-deterministic. Deterministic issues (convention violations, build failures) trigger a **fresh-spawn** of the writer agent with a `fix_invocation` block — every fix round is a new `Agent` invocation, not a continuation. Quality flags are routed by the verifier's disposition: `fix` joins the deterministic round, `report` is listed in the summary, and `ask` is answered from an approved record where one states the fact. Other non-deterministic issues (anti-gaming violations), and `ask` flags no record answers, are surfaced to the user; if the user approves a fix, it is routed via the same fresh-spawn `fix_invocation` block. The orchestrator never edits files itself.
 
 Full specification: [readme-shared-orchestration.md#fix-protocol](../shared/readme-shared-orchestration.md#fix-protocol).
 
@@ -120,5 +120,5 @@ The final summary includes:
 - Total test methods added
 - Convention violations found and fixes applied (if any)
 - Anti-gaming violations (if any) -- presented to user
-- Quality flags (if any) -- presented for user judgement
+- Quality flags (if any) -- each with its disposition: fixed, listed only, or answered from an approved record; only those no record answers are put to the user
 - Areas that could not be covered and why

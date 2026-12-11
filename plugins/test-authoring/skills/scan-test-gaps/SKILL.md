@@ -320,6 +320,7 @@ Spawn multiple verifiers in parallel if the batch spans multiple test types / wo
 Follow the **Verifier Fix Protocol** in `<PLUGIN_TEMPLATES>/rules/fix-protocol.md` and the role boundary in `<PLUGIN_TEMPLATES>/rules/common-orchestrator-flow.md`:
 
 - **Deterministic** → fresh-spawn the respective writer (`test-authoring:add-<type>-test-agent` or `test-authoring:update-<type>-test-agent`) with a `fix_invocation` block per `fix-protocol.md`.
+- **Quality flags** → route by the verifier's disposition, per `fix-protocol.md` → "Quality flags": `fix` joins the deterministic round, `report` goes to the summary only, and `ask` is answered from an approved record the caller supplied where one states the fact, reaching the user only otherwise. A flag with no disposition is treated as `ask`.
 - **Non-deterministic** → present to user. If the user approves a fix, route via the same fresh-spawn `fix_invocation` block with `findings_to_fix.user_approved_actions` populated.
 - **Update-side exception**: deletion-related verifier findings (violations in `deletion_justification`, `valid_test_protection`, or `anti_deletion_check`) bypass the circuit-breaker loop and go directly to the user **with a rollback offer** (`git restore <file>`, per the `update-<type>-test` skill's "Rollback on Failure") — never routed to a writer.
 
@@ -331,7 +332,7 @@ Present **updated versions** of the tables from Step 5 with two additional colum
 
 **Status icons:** Use the icons defined in `<plugin-root>/resources/static/status-legend.md` (plugin-internal controlled vocabulary).
 
-Only show the tables relevant to the user's selection.
+Only show the tables relevant to the user's selection. Below them, list the verifier's quality flags with their dispositions, as `common-orchestrator-flow.md` → "Summary reporting" describes.
 
 Then ask the user which items to implement next, or "done" to end.
 

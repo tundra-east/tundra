@@ -102,7 +102,7 @@ Reference `test-rules.md` for universal fix rules:
 - Never modify SUT to make a test pass
 - Max 2 fix attempts per test before reporting `failed` honestly
 
-A writer may also be re-invoked via the `Agent` tool with `fix_invocation: true` in its prompt — meaning a verifier flagged issues (or the user approved a quality-flag/anti-gaming fix) and the orchestrator needs the writer to apply targeted fixes. When this happens, read your `previously_produced.files_*` paths, apply the changes listed in `findings_to_fix`, and return the universal output schema. See `fix-protocol.md` for the full `fix_invocation` contract.
+A writer may also be re-invoked via the `Agent` tool with `fix_invocation: true` in its prompt — meaning a verifier flagged issues (or the user approved a quality-flag/anti-gaming fix) and the orchestrator needs the writer to apply targeted fixes. When this happens, read your `previously_produced.files_*` paths, apply the changes listed in `findings_to_fix`, including any `quality_flag_fixes` and `user_approved_actions`, and return the universal output schema. See `fix-protocol.md` for the full `fix_invocation` contract.
 
 ## Universal output schema
 

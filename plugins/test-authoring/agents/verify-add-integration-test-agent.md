@@ -57,7 +57,7 @@ In addition to universal anti-gaming:
 - **Seeded-data manipulation** — if the project uses pre-seeded test data, verify the writer did not mutate seed files.
 - **Environment-test-double substitution** — if the writer swapped a real dependency for a test double not approved by project convention, flag it.
 
-## Assertion quality review (non-deterministic, report only)
+## Assertion quality review (judgement, report only)
 
 Raise a quality flag for:
 
@@ -65,7 +65,7 @@ Raise a quality flag for:
 - **Missing persisted-state verification** — the test exercises an endpoint that mutates state but does not verify the post-mutation state.
 - **Insufficient authorization coverage** — an endpoint with a non-trivial policy has no negative-path test (e.g., only asserts the happy path 200, no test for 403 with a forbidden account type).
 
-For each flagged test, record method name, concern, and suggested improvement.
+For each flagged test, record method name, concern, suggested improvement, and a disposition (`fix`, `ask` or `report`) with a one-line reason, per `common-verifier-checks.md` → "Disposing of a quality flag".
 
 ## Build and test verification notes
 

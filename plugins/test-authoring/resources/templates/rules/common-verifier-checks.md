@@ -107,6 +107,14 @@ Build and run the tests, following `test-rules.md` → Build and Test Verificati
 
 Do NOT attempt to fix any failures — only report.
 
+## Disposing of a quality flag
+
+Give every quality flag one disposition, decided from the task you were given and the code, never from how much work the fix is:
+
+- **fix** — the test does not do what its name, its comment or the task says it does. Ask first whether the test needs the point at all, and only then whether the point is right. A test that cannot fail on the behaviour it exists to pin needs it. A comment whose claim the test does not need is fixed by removing the claim, not by correcting it. Use `fix` only when the improvement follows from the task as given and adds no behaviour the task did not ask for.
+- **ask** — whether to act turns on a fact only the caller holds, such as which of two readings of the task is meant. Name the fact in the reason. A golden value with no stated provenance is U3 item 5, not a quality flag.
+- **report** — everything else: wording, redundancy, a gap outside the task's scope, and any flag whose suggestion is to accept the test as it is. When you cannot tell `fix` from `report`, choose `report` and say why.
+
 ## Stopping without plugin context
 
 > The operative instruction lives in **your agent file's "Path resolution" section**, not here — by
@@ -155,7 +163,7 @@ anti_gaming_violations:
 (or "none")
 
 quality_flags:
-- <TestName>: <concern> — suggested: <improvement>
+- <TestName>: <concern> — suggested: <improvement> — disposition: fix | ask | report (<one-line reason>)
 (or "none")
 
 spec_vs_impl_divergence:
@@ -180,13 +188,15 @@ See `fix-protocol.md` for the authoritative fix-protocol. In summary:
   - `build_status: failed`
   - `test_results: failed` (non-environmental)
   - Per-type deterministic additions declared in the per-type verifier file
+  - `quality_flags` with `disposition: fix`
 - **Non-deterministic** — present to the user, do not auto-route:
   - `anti_gaming_violations`
-  - `quality_flags`
+  - `quality_flags` with `disposition: ask`, or with no disposition, once the orchestrator has found no approved record that answers them (`fix-protocol.md` → "Quality flags")
   - `spec_vs_impl_divergence` (the user decides whether the SUT is buggy or the spec is stale — never auto-fixed)
   - `env_failure`
 
   When the user approves a fix for a non-deterministic finding, the orchestrator routes the approved instruction via the same fresh-spawn `fix_invocation` block (with `findings_to_fix.user_approved_actions` populated). The orchestrator does NOT edit files itself — see `common-orchestrator-flow.md` → "Role boundary".
+- **Summary only** — `quality_flags` with `disposition: report`: listed in the summary, neither fixed nor asked.
 
 Re-verification after each fix round spawns a **fresh** verifier instance (do NOT reuse the previous one — independence is a quality-control requirement).
 

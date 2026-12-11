@@ -142,6 +142,7 @@ Every field is filled from the writer's structured return — never assume a hap
 Per `<PLUGIN_TEMPLATES>/rules/common-orchestrator-flow.md` → "Role boundary" + "Fix-verify loop" and `<PLUGIN_TEMPLATES>/rules/fix-protocol.md`:
 
 - **Deterministic** → fresh-spawn `test-authoring:add-unit-test-agent` via `Agent` with a `fix_invocation` block (writer reads its previously produced files and applies targeted fixes). Circuit-breaker limits per `<PLUGIN_TEMPLATES>/rules/fix-protocol.md` — the single source of truth for the counters.
+- **Quality flags** → route by the verifier's disposition, per `fix-protocol.md` → "Quality flags": `fix` joins the deterministic round, `report` goes to the summary only, and `ask` is answered from an approved record the caller supplied where one states the fact, reaching the user only otherwise. A flag with no disposition is treated as `ask`.
 - **Non-deterministic** → present to user. If the user approves a fix for a quality flag or anti-gaming finding, route via the same fresh-spawn `fix_invocation` block with `findings_to_fix.user_approved_actions` populated.
 
 The orchestrator MUST NOT invoke `Write` / `Edit` / `MultiEdit` directly — even for "small" fixes or after user approval. All edits go through the writer.

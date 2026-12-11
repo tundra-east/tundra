@@ -1,5 +1,5 @@
 ---
-description: Protocol for handling verifier findings — routing deterministic issues to writer agents via fresh-spawn fix_invocation with circuit breaker, presenting non-deterministic issues to user.
+description: Protocol for handling verifier findings — routing deterministic issues and fix-disposed quality flags to writer agents via fresh-spawn fix_invocation with circuit breaker, presenting non-deterministic issues to user.
 ---
 
 # Verifier Fix Protocol
@@ -10,7 +10,7 @@ When a read-only verifier agent (`test-authoring:verify-add-<type>-test-agent` o
 
 ## Deterministic issues → fresh-spawn writer with `fix_invocation` block
 
-Convention violations and build/test failures are deterministic — there is a correct fix. Re-invoke the writer agent **as a fresh spawn via the `Agent` tool**, passing a structured `fix_invocation` block. The orchestrator does NOT continue a previous writer instance — every fix round is a new agent spawn (mirroring the verifier's single-pass pattern).
+Convention violations, build/test failures, and quality flags the verifier disposed as `fix` are deterministic — there is a correct fix. Re-invoke the writer agent **as a fresh spawn via the `Agent` tool**, passing a structured `fix_invocation` block. The orchestrator does NOT continue a previous writer instance — every fix round is a new agent spawn (mirroring the verifier's single-pass pattern).
 
 ```
 Agent(subagent_type="test-authoring:<add-or-update>-<type>-test-agent"):
@@ -42,7 +42,9 @@ Agent(subagent_type="test-authoring:<add-or-update>-<type>-test-agent"):
     - <test name>: <error message>
     test_failures:
     - <test name>: <reason>
-    user_approved_actions: []         # populated only on the quality-flag / anti-gaming user-approval path; see "Non-deterministic issues" below
+    quality_flag_fixes:               # quality flags the verifier disposed as `fix`; see "Quality flags" below
+    - <TestName>: <concern> — suggested: <improvement>
+    user_approved_actions: []         # populated on the quality-flag `ask` path (answered by the user or from an approved record) and the anti-gaming user-approval path; see "Non-deterministic issues" below
 
   instructions: |
     Read your previously_produced files at the listed paths.
@@ -90,7 +92,7 @@ Stop the fix loop when **any** of these is true:
 
 - **Global round count reaches 3** — regardless of issue status
 - **A specific issue reaches per-issue retry 2** — stop retrying that issue (it may still be included in the unresolved list, but do not send it back again; other new issues in the same round can still be sent if global count allows)
-- **Verifier reports zero issues** — all fixed, exit successfully
+- **Verifier reports zero issues** — all fixed, exit successfully. A quality flag disposed as `report` or `ask` is not an issue for this loop.
 
 #### On circuit break
 
@@ -100,6 +102,7 @@ When a stop condition is reached with issues still remaining:
 - Do NOT attempt further fix rounds
 - Do NOT delete or skip the problematic tests
 - Present the unresolved issues to the user with the error details so they can fix manually
+- A quality flag still disposed as `fix` at the stop is listed as an unresolved quality flag (🟪, not 🟥): its tests pass, and the flag is a judgement on them
 
 #### Example flows
 
@@ -131,7 +134,7 @@ After each fix round, the orchestrator should re-run the verifier to check if th
 
 ## Non-deterministic issues → present to user
 
-Anti-gaming violations and quality flags require human judgement. The orchestrator presents them directly to the user without attempting automated fixes.
+Anti-gaming violations, and quality flags whose fact no approved record states (see "Quality flags" below), require human judgement. The orchestrator presents them to the user without attempting automated fixes.
 
 ### Anti-gaming violations
 - Skip/ignore attributes found → ask user whether to remove and accept potential test failures
@@ -139,12 +142,16 @@ Anti-gaming violations and quality flags require human judgement. The orchestrat
 - SUT modifications detected → diff the current source against the **pre-writer source snapshot**: only changes that appeared after the writers started are writer tampering — the user's own uncommitted changes (expected in Mode A) must NOT be touched. Present the writer-introduced diff to the user and revert it only with their consent; never run a blanket `git restore` over the source tree
 - Test count mismatch → investigate and report discrepancy
 
-### Quality flags
-- Present each flag with the test method name, concern, and suggested improvement
-- The user decides whether to act on them — these are subjective observations, not errors
-
 ### Routing user-approved fixes
 
-After the user approves a quality-flag fix or anti-gaming remediation, the orchestrator routes the approved action to the writer using the **same fresh-spawn `fix_invocation` protocol** as deterministic findings — populate the `findings_to_fix.user_approved_actions` field with the user's confirmed instruction (e.g. "rename test method `X` to `Y` per quality flag", "remove `[Skip]` attribute on `Z` and accept the resulting failure"). The orchestrator NEVER applies the change itself, even if the change looks small or the user is in a hurry — its role is to package the user's decision into the writer's input contract and spawn the writer.
+After the user approves a quality-flag fix or anti-gaming remediation, or an approved record answers an `ask` flag, the orchestrator routes the approved action to the writer using the **same fresh-spawn `fix_invocation` protocol** as deterministic findings — populate the `findings_to_fix.user_approved_actions` field with the user's confirmed instruction (e.g. "rename test method `X` to `Y` per quality flag", "remove `[Skip]` attribute on `Z` and accept the resulting failure"). The orchestrator NEVER applies the change itself, even if the change looks small or the user is in a hurry — its role is to package the user's decision into the writer's input contract and spawn the writer.
 
 The circuit breaker still applies: a round triggered by `user_approved_actions` counts toward the same global round count and any same-issue retry counter.
+
+## Quality flags → route by the verifier's disposition
+
+The verifier gives every quality flag a disposition — `fix`, `ask` or `report` — with a one-line reason. Route by it:
+
+- **`fix`** — the test does not do what it claims, and the improvement follows from the task. Route it like a deterministic finding: list it under `findings_to_fix.quality_flag_fixes` in the next fresh-spawn `fix_invocation`. It counts toward both circuit-breaker counters.
+- **`report`** — list it in the summary with its reason. Do not ask about it and do not fix it.
+- **`ask`**, or a flag that carries no disposition — before putting it to the user, look for the fact it names in the records the caller supplied that a person approved: the task text, a plan the caller names, a decision recorded as resolved. If one of them states it, decide from that record, route any change it calls for through `user_approved_actions`, and list the flag in the summary with the record cited. Reasoning towards an answer is not a record, so put that flag to the user, with the test method name, the concern, the suggested improvement and the fact it turns on. Never apply this lookup to `spec_vs_impl_divergence`.

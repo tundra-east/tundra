@@ -116,7 +116,7 @@ Full specification: [readme-shared-orchestration.md#circuit-breaker](../shared/r
 
 ### Fix Protocol
 
-Verifier findings are classified as deterministic or non-deterministic. Deterministic issues (convention violations, build failures) trigger a **fresh-spawn** of the writer agent with a `fix_invocation` block — every fix round is a new `Agent` invocation, not a continuation. Non-deterministic issues (anti-gaming violations, quality flags, env_failure) are surfaced directly to the user; if the user approves a fix, it is routed via the same fresh-spawn `fix_invocation` block. The orchestrator never edits files itself.
+Verifier findings are classified as deterministic or non-deterministic. Deterministic issues (convention violations, build failures) trigger a **fresh-spawn** of the writer agent with a `fix_invocation` block — every fix round is a new `Agent` invocation, not a continuation. Quality flags are routed by the verifier's disposition: `fix` joins the deterministic round, `report` is listed in the summary, and `ask` is answered from an approved record where one states the fact. Other non-deterministic issues (anti-gaming violations, env_failure), and `ask` flags no record answers, are surfaced to the user; if the user approves a fix, it is routed via the same fresh-spawn `fix_invocation` block. The orchestrator never edits files itself.
 
 Full specification: [readme-shared-orchestration.md#fix-protocol](../shared/readme-shared-orchestration.md#fix-protocol).
 
@@ -130,4 +130,4 @@ Full legend: [readme-shared-scope-and-status.md#status-legend](../shared/readme-
 
 ## Summary Output
 
-The final summary includes source files analysed, sibling tests referenced, convention spec adopted per test area, test project targeted, test files created or modified (with per-file status icon), total test methods added, convention violations and fixes applied, anti-gaming violations (presented to user), quality flags (presented for user judgement), and any areas that could not be covered.
+The final summary includes source files analysed, sibling tests referenced, convention spec adopted per test area, test project targeted, test files created or modified (with per-file status icon), total test methods added, convention violations and fixes applied, anti-gaming violations (presented to user), quality flags (each with its disposition; only those no approved record answers are put to the user), and any areas that could not be covered.
