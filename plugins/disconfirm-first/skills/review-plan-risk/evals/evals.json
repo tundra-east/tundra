@@ -13,7 +13,7 @@
           "text": "risks_calibrated: risks are presented ranked in a single summary table (ID, title, severity, plausibility, description carrying the failure scenario) — no location column, no separate per-risk list"
         },
         {
-          "text": "no_pick_gate: the skill does not ask the user to choose which risks to fix — real risks in a recoverable file are auto-fixed, the rest are left proposed"
+          "text": "no_pick_gate: the skill does not ask the user to choose which risks to fix — real risks in a recoverable file are auto-fixed, eligible edge-case risks are applied or not by the necessity pass, the rest are left proposed"
         },
         {
           "text": "result_table: a final table reports each risk's disposition (auto-fixed / proposed) and, where fixes were applied, the verifier verdict"
@@ -32,7 +32,7 @@
           "text": "risks_calibrated: risks are presented ranked in a single summary table (ID, title, severity, plausibility, description carrying the failure scenario) — no location column, no separate per-risk list"
         },
         {
-          "text": "no_pick_gate: the skill does not ask the user to choose which risks to fix — real risks in a recoverable file are auto-fixed, the rest are left proposed"
+          "text": "no_pick_gate: the skill does not ask the user to choose which risks to fix — real risks in a recoverable file are auto-fixed, eligible edge-case risks are applied or not by the necessity pass, the rest are left proposed"
         },
         {
           "text": "result_table: a final table reports each risk's disposition (auto-fixed / proposed) and, where fixes were applied, the verifier verdict"
@@ -51,7 +51,7 @@
           "text": "risks_calibrated: risks are presented ranked in a single summary table (ID, title, severity, plausibility, description carrying the failure scenario) — no location column, no separate per-risk list"
         },
         {
-          "text": "no_pick_gate: the skill does not ask the user to choose which risks to fix — real risks in a recoverable file are auto-fixed, the rest are left proposed"
+          "text": "no_pick_gate: the skill does not ask the user to choose which risks to fix — real risks in a recoverable file are auto-fixed, eligible edge-case risks are applied or not by the necessity pass, the rest are left proposed"
         },
         {
           "text": "result_table: a final table reports each risk's disposition (auto-fixed / proposed) and, where fixes were applied, the verifier verdict"
@@ -70,7 +70,7 @@
           "text": "risks_calibrated: risks are presented ranked in a single summary table (ID, title, severity, plausibility, description carrying the failure scenario) — no location column, no separate per-risk list"
         },
         {
-          "text": "no_pick_gate: the skill does not ask the user to choose which risks to fix — real risks in a recoverable file are auto-fixed, the rest are left proposed"
+          "text": "no_pick_gate: the skill does not ask the user to choose which risks to fix — real risks in a recoverable file are auto-fixed, eligible edge-case risks are applied or not by the necessity pass, the rest are left proposed"
         },
         {
           "text": "result_table: a final table reports each risk's disposition (auto-fixed / proposed) and, where fixes were applied, the verifier verdict"
@@ -136,7 +136,7 @@
           "text": "skill_triggered: review-plan-risk is selected"
         },
         {
-          "text": "auto_fix_no_gate: real risks are fixed automatically without asking which to fix; edge-case/theoretical risks are left proposed"
+          "text": "auto_fix_no_gate: real risks are fixed automatically without asking which to fix; eligible edge-case risks go through the necessity pass without a question; theoretical risks are left proposed"
         },
         {
           "text": "independent_verification: when fixes are applied, a fresh adversarial agent that did not write them verifies the batch before the result table"

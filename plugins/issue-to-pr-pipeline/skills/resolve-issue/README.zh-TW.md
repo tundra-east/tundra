@@ -1,4 +1,4 @@
-<!-- translated from README.md, source sha256 346261a8e74778c176c635d25469a31827bf94fd8bb5a12090b32c71847367b4; see the root CLAUDE.md "Translations" before editing -->
+<!-- translated from README.md, source sha256 3c6ba5c50c07e9e6a2043437ada3f8804fca12ff6b906b4628dd39f8c2f64c3a; see the root CLAUDE.md "Translations" before editing -->
 # resolve-issue
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [简体中文](README.zh-CN.md)
@@ -20,7 +20,7 @@ flowchart TD
         aFactCheck["a-fact-check review-issue-fact<br>(verdict advisory: HALT/PROCEED/RESOLVE;<br>writes fact-check.md)"]
         aFactCheck --> aElicit["a-elicit-decisions resolve open decisions<br>(facts looked up; decisions asked one-at-a-time<br>with a recommendation; voiced no-op if none;<br>writes decisions.md — NOT plan.md)"]
         aElicit --> aDraft["a-draft-plan draft plan.md<br>(sole author; folds resolved decisions in;<br>+ Out-of-Scope + Testing approach sections)"]
-        aDraft --> aHarden["a-harden-plan review-plan-risk<br>(auto-fix real risks in plan.md,<br>own verifier + opt-in batch)"]
+        aDraft --> aHarden["a-harden-plan review-plan-risk<br>(auto-fix real risks in plan.md,<br>own verifier + edge-case necessity pass)"]
         aHarden --> AG{"a-gate-approve — plan approval<br>(approve / revise / question LOOP;<br>present-confirm, NOT plan mode)"}
         AG -- "revise (substantive)" --> aHarden
         AG -- "revise (invalidates a decision)" --> aElicit
@@ -63,7 +63,7 @@ flowchart TD
 
 - **a-gate-approve**：計畫核准。**一定會問**，在它之前不會動到任何程式碼。
 - **a-elicit-decisions**：**只有在工單真的留下一個關鍵決定沒有定案時**才會問；沒有的話，它會明說「無事可做」並繼續執行。它被禁止自行製造決定，而且必須記錄是什麼讓這張工單資訊足夠，所以一張內容單薄的工單無法靠自我宣告而默默過關。它查得到的 *事實* 從不拿來問你。（在非互動模式下，它會記錄 `skipped`，由 `a-draft-plan` 依最佳推斷起草。）
-- **a-harden-plan**：`review-plan-risk` 在這裡有兩個屬於它自己的停止點：開始修改之前，它會確認它判定的範圍；它也會把所有符合條件的邊緣情況風險，整理成單一一批讓你選擇是否加入。協調者不會重新實作這兩者，它只會保存一份基準副本。
+- **a-harden-plan**：`review-plan-risk` 只會詢問它自己無法定案的事：需要一個還沒有人做出的決定才能修正的風險，或是已套用的修正被它的驗證者標記出問題的風險。它把判定的範圍當作資訊說明，然後繼續進行；符合條件的邊緣情況風險，它用必要性檢查逐一定案，不問你，並回報每個決定和它的理由。協調者不會重新實作這些，它只會保存一份基準副本。
 - **b-write-tests**：當正確的測試類型或範圍確實不明確時會問你，而不是自己猜；測試驗證者提出的品質警示，只有在要不要處理取決於一個沒有任何核准過的紀錄（核准的計畫、已定案的決定）寫明的事實時，才會交給你；驗證者的其他警示則會被修正，或列在它的摘要裡。（當它判斷需要時，也會把 Gherkin 情境的覆蓋情況列為人工後續事項，這是一份報告，不是問題：沒有任何東西在等它。）
 - **b-security-review**：只有在安全審查發現問題，或它的驗證結果失敗時。
 - **b-code-risk**：只有在某個風險沒有解決，或 `review-code-risk` 的自動修正需要你接受之後才能 commit 時，或安全審查實際上沒有執行（`plan.md` 中有 `SECURITY REVIEW DID NOT RUN`），需要你決定是否在沒有安全審查的情況下開出 PR 時。

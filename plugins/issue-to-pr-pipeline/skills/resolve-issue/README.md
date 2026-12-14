@@ -18,7 +18,7 @@ flowchart TD
         aFactCheck["a-fact-check review-issue-fact<br>(verdict advisory: HALT/PROCEED/RESOLVE;<br>writes fact-check.md)"]
         aFactCheck --> aElicit["a-elicit-decisions resolve open decisions<br>(facts looked up; decisions asked one-at-a-time<br>with a recommendation; voiced no-op if none;<br>writes decisions.md — NOT plan.md)"]
         aElicit --> aDraft["a-draft-plan draft plan.md<br>(sole author; folds resolved decisions in;<br>+ Out-of-Scope + Testing approach sections)"]
-        aDraft --> aHarden["a-harden-plan review-plan-risk<br>(auto-fix real risks in plan.md,<br>own verifier + opt-in batch)"]
+        aDraft --> aHarden["a-harden-plan review-plan-risk<br>(auto-fix real risks in plan.md,<br>own verifier + edge-case necessity pass)"]
         aHarden --> AG{"a-gate-approve — plan approval<br>(approve / revise / question LOOP;<br>present-confirm, NOT plan mode)"}
         AG -- "revise (substantive)" --> aHarden
         AG -- "revise (invalidates a decision)" --> aElicit
@@ -59,7 +59,7 @@ The stops fall into two groups, for different reasons.
 
 - **a-gate-approve** — plan approval. **Always asks**, and no code is touched before it.
 - **a-elicit-decisions** — asks **only when the ticket actually leaves a load-bearing decision open**; when there is none it is a voiced no-op and the run continues. It is barred from manufacturing decisions, and it must record what made the ticket sufficient, so a thin ticket cannot pass by silently self-declaring. A *fact* it can look up is never asked. (Non-interactively it records `skipped` and `a-draft-plan` drafts on best inference.)
-- **a-harden-plan** — `review-plan-risk` owns two of its own touchpoints here: it confirms the resolved scope before it starts editing, and it offers any eligible edge-case risks as a single opt-in batch. The orchestrator does not re-implement either — it only snapshots the baseline copy.
+- **a-harden-plan** — `review-plan-risk` asks only about what it cannot settle itself: a fix that needs a decision no one has made, or one its verifier flagged. It states the resolved scope as information and carries on, and it settles eligible edge-case risks with a necessity pass instead of a question, reporting each decision with its reason. The orchestrator does not re-implement any of this — it only snapshots the baseline copy.
 - **b-write-tests** — asks when the right test type or scope is genuinely unclear rather than guessing, and puts a quality flag from its test verifier to you only when acting on it turns on a fact that no approved record (the approved plan, a resolved decision) states; the verifier's other flags are fixed or listed in its summary. (It also notes Gherkin scenario coverage as a human follow-up when it looks needed — a report, not a question: nothing waits on it.)
 - **b-security-review** — only when the security pass surfaces findings, or its verification comes back red.
 - **b-code-risk** — only when a risk is left unresolved, or `review-code-risk`'s auto-fixes need accepting before they are committed, or the security pass did not actually run (`plan.md` carries `SECURITY REVIEW DID NOT RUN`) and you must choose whether to open the PR without it.

@@ -1,6 +1,6 @@
 # review-plan-risk
 
-Adversarially review a design artifact (plan / spec / RFC / skill / command / agent definition) before implementation begins. Packages pre-mortem, red-teaming, and falsification techniques into a repeatable process: scan the artifact, find possible risks rated by plausibility and severity, then automatically fix the risks rated *real* — in the plan itself, never its execution — and independently verify each fix before reporting the result, with what needs the human first. Edge-case risks that survive calibration are offered to the human in a single opt-in batch; theoretical risks are left proposed in that same report.
+Adversarially review a design artifact (plan / spec / RFC / skill / command / agent definition) before implementation begins. Packages pre-mortem, red-teaming, and falsification techniques into a repeatable process: scan the artifact, find possible risks rated by plausibility and severity, then automatically fix the risks rated *real* — in the plan itself, never its execution — and independently verify each fix before reporting the result, with what needs the human first. Edge-case risks that survive calibration go through a necessity pass that applies the ones the plan needs and reports every decision with its reason, without asking; theoretical risks are left proposed in that same report.
 
 Calibration includes a ground-truth pass: the plan's load-bearing factual premises about the current codebase are verified against the code, and a premise the code refutes becomes a *real* risk — a design resting on a false fact fails before it is built. When the run already has a `review-issue-fact` verdict on disk, premises it confirmed are trusted rather than re-checked, so the two skills compose in the `resolve-issue` pipeline instead of double-checking the same ground; run standalone, every load-bearing premise is verified directly.
 
@@ -25,7 +25,7 @@ flowchart TD
     RANK --> TIER{"Plausibility<br>tier?"}
     TIER -- "real" --> EL1{"Recoverable file<br>(clean, or caller baseline-copy)<br>& fix derivable from intent?"}
     TIER -- "edge-case" --> EL2{"Same two<br>preconditions met?"}
-    TIER -- "theoretical" --> PROP["Left proposed<br>in the report"]
+    TIER -- "theoretical" --> PROP["Not applied<br>in the report"]
 
     EL1 -- "no" --> PROP
     EL1 -- "yes" --> FX["Step 3 — plan the whole fix set,<br>apply the smallest revision each"]
@@ -37,11 +37,15 @@ flowchart TD
     VER --> OPT{"Any eligible<br>edge-case risks?"}
     HOLD --> OPT
     OPT -- "no" --> TBL
-    OPT -- "yes" --> BATCH["Step 3.6 — one opt-in question<br>human accepts any subset (zero is valid)"]
-    BATCH --> FX2["Apply the selected set with Step 3 discipline,<br>then re-verify the combined diff (Step 3.5)"]
+    OPT -- "yes" --> NEED{"Step 3.6 — necessity pass, no question:<br>does the plan's question need it closed?"}
+    NEED -- "needed" --> FX2["Apply with Step 3 discipline,<br>then re-verify the combined diff (Step 3.5)"]
+    NEED -- "not needed,<br>on a checked fact" --> SKIP["Skipped,<br>fact cited"]
+    NEED -- "not needed,<br>reasoning only" --> UNCH["Proposed (unchecked),<br>with what would settle it"]
     FX2 --> TBL
+    SKIP --> TBL
+    UNCH --> TBL
 
-    PROP --> TBL["Step 4 — report<br>needs you, done, left proposed"]
+    PROP --> TBL["Step 4 — report<br>needs you, done, not applied"]
     TBL --> OUT(["Reviewed and risk-hardened plan"])
 ```
 
@@ -49,12 +53,12 @@ Four rules that govern the flow above:
 
 - **Enumeration is separate from calibration** — risks are generated without judging plausibility; rating happens only afterward, as its own pass, so confirmation bias cannot pre-filter, and manufactured edge-cases cannot pass unflagged. Enumeration itself runs as an independent fan-out of blind finder agents whose returns are merged and deduped, so no single reading's anchoring narrows the set before calibration begins — degrading to one sweep, declared as a limit, when the skill cannot spawn fresh agents or the artifact is too small to warrant a second reader.
 - **Fix the design, not the implementation** — Step 3 revises the plan text; it never starts building the plan, and a fix that would itself introduce a new risk is called out as it is applied.
-- **Three tiers, each routed differently, all verified** — only risks rated *real* — in a recoverable file (editable, and either git-tracked-and-clean or backed by a caller-supplied baseline copy for a deliberately-untracked owned artifact), with a fix derivable from the artifact's own intent — are fixed automatically, with no per-risk pick gate. Eligible *edge-case* risks are not auto-fixed; once the real fixes land and pass verification, they are offered in a single opt-in question (one reply for the whole set, zero is a valid answer), because whether an edge-case is worth closing is a judgement only the human can make. *Theoretical* risks, edge-cases that need a decision no one has made yet, and unrecoverable artifacts stay *proposed* in the report. Every applied batch — the real fixes, then any opted-in edge-case fixes — is checked by a fresh adversarial agent that did not write it: objective violations (over-scope edit, fabricated change, out-of-scope file) are re-fixed once or reverted, judgement findings are flagged for the human. A verifier pass means "survived an adversarial read", not "proven correct" — whether a risk was genuinely real stays the human's call, made against the report.
+- **Three tiers, each routed differently, all verified** — only risks rated *real* — in a recoverable file (editable, and either git-tracked-and-clean or backed by a caller-supplied baseline copy for a deliberately-untracked owned artifact), with a fix derivable from the artifact's own intent — are fixed automatically, with no per-risk pick gate. Eligible *edge-case* risks wait until the real fixes land and pass verification, then go through a necessity pass instead of a question: eligibility has already set aside every risk that needs a decision, so whether one is worth closing is answered from the artifact and the code. One the plan's question needs is applied; one it does not need is skipped only on a fact that was checked and is cited, and otherwise stays proposed as unchecked, so the human can reverse any decision from the report. *Theoretical* risks, edge-cases that need a decision no one has made yet, and unrecoverable artifacts stay *proposed* in the report. Every applied batch — the real fixes, then any applied edge-case fixes — is checked by a fresh adversarial agent that did not write it: objective violations (over-scope edit, fabricated change, out-of-scope file) are re-fixed once or reverted, judgement findings are flagged for the human. A verifier pass means "survived an adversarial read", not "proven correct" — whether a risk was genuinely real stays the human's call, made against the report.
 - **Partners are evidence, not targets** — contract-bearing files the artifact references are read one hop deep, never recursively, to judge the main artifact's seams; the review's anchor stays on the main artifact, and any unread partner is declared "seam not assessed" rather than silently skipped. One default exception: subagent definitions the anchor spawns are **co-anchors** — swept with the same lenses — because an orchestrator and its agents are one workflow split across files.
 
 ## Plugin-wide audit
 
-To review every skill in a plugin, invoke this skill once per artifact — there is deliberately no iterating wrapper: the human gate (the edge-case opt-in batch) plus the per-artifact verifier are the skill's core semantics, and an orchestrator would either drown the human in gates or silently drop them. A skill review co-anchors the subagents it spawns, so an agent definition needs its own invocation only when no reviewed skill spawns it.
+To review every skill in a plugin, invoke this skill once per artifact — there is deliberately no iterating wrapper: the per-artifact verifier is the skill's core semantics, and an orchestrator would either drown the human in reports or silently drop them. A skill review co-anchors the subagents it spawns, so an agent definition needs its own invocation only when no reviewed skill spawns it.
 
 Four heuristics make the manual sweep cheap and traceable:
 
