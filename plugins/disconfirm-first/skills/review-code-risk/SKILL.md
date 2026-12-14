@@ -64,9 +64,9 @@ Present the surviving risks ranked by **plausibility then severity** as a **sing
 
 ## Step 3 — Fix the risks (automatic, in the diff)
 
-Risks rated **real** are fixed automatically — there is no per-risk pick gate. `edge-case` risks are not auto-fixed; after the real fixes are applied and verified, the eligible ones are offered in a **single multi-select opt-in batch** (Step 3.6). `theoretical` risks stay **proposed** in the Step 4 table.
+Risks rated **real** are fixed automatically — there is no per-risk pick gate. `edge-case` risks are not fixed here; after the real fixes are applied and verified, the eligible ones go through a **necessity pass** (Step 3.6), which applies those the issue needs and asks the human nothing. `theoretical` risks stay **proposed** in the Step 4 table.
 
-Two preconditions decide whether a **real** risk is auto-fixed (and, applied the same way, whether an `edge-case` risk is *eligible* for the Step 3.6 batch):
+Two preconditions decide whether a **real** risk is auto-fixed (and, applied the same way, whether an `edge-case` risk is *eligible* for the Step 3.6 necessity pass):
 
 - **Recoverable, judged per file.** Auto-fix only a file that is editable, git-tracked, and clean, so `git show HEAD:<file>` is a faithful baseline and `git restore <file>` is a one-command undo. A dirty / untracked file has no safe baseline: leave its risks **proposed** and present the revised code instead of writing it. Judge file by file.
 - **Fix derivable from intent.** Auto-fix only when the smallest revision follows from what the issue and plan already require. If closing the risk needs a product or design decision no one has made yet, do not invent it: leave the risk **proposed (needs decision)** and name the decision.
@@ -102,15 +102,21 @@ Discovering *which* pre-existing tests touch the changed behaviour (so the verif
 
 A verifier pass means "survived an adversarial read", not "proven correct". It cannot confirm a risk was genuinely real — that residual judgement stays the human's. Do not overstate the verdict.
 
-## Step 3.6 — Opt-in batch for `edge-case` risks (single multi-select gate)
+## Step 3.6 — Necessity pass over eligible `edge-case` risks
 
 Run this **after** Step 3.5 has verified the real fixes, and only when at least one `edge-case` risk is **eligible** (met both Step 3 preconditions). If none are eligible, skip silently and go to Step 4.
 
-Present every eligible edge-case risk in **one** multi-select prompt — id, title, severity, and the concrete one-line revision that would be applied — and let the human accept any subset in a **single confirmation** (zero is valid). That one-line revision is a preview; the final diff and table show what was actually applied. This is the human's "is this worth fixing?" judgement — the one the verifier cannot make for them.
+Eligibility already set aside every risk that needs a decision, so what is left is whether each one is worth closing, and that is answered from the issue, the plan and the code, not by asking. For each eligible risk, ask whether the issue this change exists to resolve needs it closed: would leaving it open let the change fail to resolve that issue, or only leave a path the issue and plan never asked it to cover? Then decide one of three:
 
-For the selected risks: plan the selected set holistically over the *current* code (the already-applied real fixes are **frozen** — verified and locked; edge-case edits adapt to them, never re-open them), apply the smallest revision each within the blast-radius guardrail, then verify the selected set with Step 3.5, giving the verifier the **combined** applied diff so any seam is judged as a whole. Scope its routed findings to the edge-case fixes; the frozen real-fix hunks are context only.
+- **apply** — it is needed.
+- **skip** — it is not needed, and the reason rests on something you checked: a file, a test you ran, a precedent, a configuration, a deployment fact. Cite it.
+- **leave proposed** — the only reason you have for not needing it is reasoning you did not check. Leave it `proposed (unchecked)` and say what would settle it.
 
-Unselected eligible risks, edge-cases that need a decision, and all `theoretical` risks remain `proposed` in the Step 4 table.
+Step 4 reports every decision with its reason, so the person can reverse any of them.
+
+For the risks to apply: plan the applied set holistically over the *current* code (the already-applied real fixes are **frozen** — verified and locked; edge-case edits adapt to them, never re-open them), apply the smallest revision each within the blast-radius guardrail, then verify the applied set with Step 3.5, giving the verifier the **combined** applied diff so any seam is judged as a whole. Scope its routed findings to the edge-case fixes; the frozen real-fix hunks are context only.
+
+Edge-cases that need a decision and all `theoretical` risks remain `proposed` in the Step 4 table.
 
 ## Step 4 — Report the result table
 
@@ -118,8 +124,8 @@ The deliverable is a single table, one row per risk:
 
 | ID | Title | Severity | Plausibility | Disposition | Revision | Verifier |
 
-- **Disposition** — `auto-fixed`, `opted-in`, `proposed`, `proposed (needs decision)`, `proposed (failed verification)`, or `flagged: handed off to <skill>` (a test-adequacy or out-of-anchor risk routed elsewhere).
-- **Revision** — a one-line summary of the applied edit, or the proposed revision for an un-applied risk.
+- **Disposition** — `auto-fixed`, `applied (edge-case)`, `skipped (not needed)`, `proposed`, `proposed (unchecked)`, `proposed (needs decision)`, `proposed (failed verification)`, or `flagged: handed off to <skill>` (a test-adequacy or out-of-anchor risk routed elsewhere).
+- **Revision** — a one-line summary of the applied edit, or the proposed revision for an un-applied risk. A `skipped (not needed)` row gives the fact it rests on instead; a `proposed (unchecked)` row adds what would settle it.
 - **Verifier** — `passed`, `flagged: <reason>`, `not independently verified`, or `n/a`.
 
 If the build/test command could not be obtained, the verifier could not execute: say so explicitly in the table — `tests not executed; verification limited to static adversarial read` — so the reduced assurance is visible, never silently assumed.
