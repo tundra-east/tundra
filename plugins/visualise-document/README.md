@@ -50,7 +50,7 @@ It writes one HTML file and never edits a source. The page ends with a line sayi
 
 ## Requirements
 
-Claude Code v2.1.221 or later, for the `artifact-diagramming` and `dataviz` skills it draws with. `artifact-diagramming` comes only with Artifacts, which are not available with an API key, Bedrock, Vertex, Foundry or `claude -p`, and either skill can be turned off; without one the page is drawn by the skill's own fallback rules, and without `dataviz` it keeps to a fixed set of colours and says that the palette was not validated.
+Claude Code v2.1.221 or later, for the `artifact-diagramming` and `dataviz` skills it draws with. `artifact-diagramming` comes only with Artifacts, which are not available with an API key, Bedrock, Vertex, Foundry or `claude -p`. In recent versions it no longer appears in the skill list, and loading it points to the Artifacts `guide` tool instead, which the skill then follows. Either skill can be turned off; without one the page is drawn by the skill's own fallback rules, and without `dataviz` it keeps to a fixed set of colours and says that the palette was not validated.
 
 On a new page it draws the topics at the same time with forks of the session, which Claude Code enables by default from v2.1.302; a rerun updates the earlier page in place without them. With forks turned off, such as with `CLAUDE_CODE_FORK_SUBAGENT=0`, the session draws the topics one after another, which takes longer. Forks use more tokens than the session drawing every topic itself.
 

@@ -1,4 +1,4 @@
-<!-- translated from README.md, source sha256 9bcc067a7fb761212bdb254745b9994eda9dab611d2be43c00d4e848fc03ee6f; see the root CLAUDE.md "Translations" before editing -->
+<!-- translated from README.md, source sha256 b6aa59c6d29341c9b4e3ae3c6657f33031b530da6235d91c27e0cb57bcf7b35f; see the root CLAUDE.md "Translations" before editing -->
 # visualise-document
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [简体中文](README.zh-CN.md)
@@ -51,7 +51,7 @@ flowchart TB
 
 ## 要求
 
-Claude Code v2.1.221 或更新版本，因为它画图时使用 `artifact-diagramming` 和 `dataviz` 这两个 skill。`artifact-diagramming` 只随 Artifacts 提供，而 Artifacts 在使用 API key、Bedrock、Vertex、Foundry 或 `claude -p` 时都无法使用，两个 skill 也都可能被关闭；缺了其中一个时，页面会改用这个 skill 自己的备用规则来画，缺了 `dataviz` 时只用一组固定的颜色，并注明色板未经验证。
+Claude Code v2.1.221 或更新版本，因为它画图时使用 `artifact-diagramming` 和 `dataviz` 这两个 skill。`artifact-diagramming` 只随 Artifacts 提供，而 Artifacts 在使用 API key、Bedrock、Vertex、Foundry 或 `claude -p` 时都无法使用。较新的版本里它不再出现在 skill 列表中，加载时会改为指向 Artifacts 的 `guide` 工具，visualise-document 会接着按该工具的指引执行。两个 skill 都可能被关闭；缺了其中一个时，页面会改用这个 skill 自己的备用规则来画，缺了 `dataviz` 时只用一组固定的颜色，并注明色板未经验证。
 
 写新页面时，它用 session 的 fork 同时画各个主题，Claude Code 从 v2.1.302 起默认启用 fork；再次运行时则不用 fork，就地更新上一版页面。fork 被关闭时，例如设置了 `CLAUDE_CODE_FORK_SUBAGENT=0`，session 会一个主题接一个主题地画，所以耗时更长。fork 用的 token 比 session 自己画完所有主题多。
 
